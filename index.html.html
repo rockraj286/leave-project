@@ -595,6 +595,65 @@
                                         </button>
                                     </div>
                                 </div>
+                                <!-- Mandatory GPS Status Banner -->
+<div id="gpsStatusCard" class="p-4 rounded-2xl border-2 border-rose-300 bg-rose-50 space-y-2">
+    <div class="flex flex-wrap items-center justify-between gap-2">
+        <div class="flex items-center gap-2">
+            <span id="gpsPulseDot" class="w-3 h-3 rounded-full bg-rose-600 animate-ping"></span>
+            <span id="gpsStatusTitle" class="text-xs sm:text-sm font-extrabold text-rose-900">GPS लोकेशन बंद है (उपस्थिति लॉक)</span>
+        </div>
+        <button type="button" onclick="refreshLiveGpsLocation()" class="bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold px-3 py-1.5 rounded-lg shadow transition">
+            <i class="fa-solid fa-location-arrow mr-1"></i>GPS लोकेशन ऑन / रिफ्रेश करें
+        </button>
+    </div>
+    <p id="gpsCoordsText" class="text-xs font-mono text-rose-800">कृपया अपने मोबाइल/ब्राउज़र में Location (GPS) चालू करें। बिना GPS के Check-In/Out नहीं होगा।</p>
+    <a id="gpsMapVerifyLink" href="#" target="_blank" class="hidden inline-flex items-center gap-1.5 text-xs font-bold text-blue-700 hover:underline">
+        <i class="fa-solid fa-map-location-dot"></i> Google Maps पर अपनी लाइव लोकेशन देखें
+    </a>
+</div>
+                                function initMandatoryGpsTracker() {
+    if (!navigator.geolocation) {
+        updateGpsStatusUI(false, 'आपके ब्राउज़र में GPS समर्थित नहीं है।');
+        return;
+    }
+    refreshLiveGpsLocation();
+    if (gpsWatchId !== null) {
+        navigator.geolocation.clearWatch(gpsWatchId);
+    }
+    gpsWatchId = navigator.geolocation.watchPosition(
+        (pos) => {
+            currentLiveCoords = {
+                lat: pos.coords.latitude.toFixed(6),
+                lng: pos.coords.longitude.toFixed(6),
+                accuracy: Math.round(pos.coords.accuracy || 10),
+                timestamp: new Date().toLocaleTimeString('en-IN')
+            };
+            updateGpsStatusUI(true);
+        },
+        (err) => {
+            currentLiveCoords = null;
+            updateGpsStatusUI(false, 'GPS बंद है या लोकेशन की अनुमति (Permission) नहीं दी गई है। कृपया लोकेशन ऑन करें।');
+        },
+        { enableHighAccuracy: true, maximumAge: 5000, timeout: 15000 }
+    );
+}
+                                function markEmployeeAttendance(direction) {
+    if (!currentSession || currentSession.role !== 'employee') return;
+
+    // 1. STRICT MANDATORY GPS CHECK (बिना GPS ऑन किए आगे नहीं बढ़ेगा)
+    if (!currentLiveCoords || !currentLiveCoords.lat || !currentLiveCoords.lng) {
+        showToast('GPS लोकेशन बंद है! बिना GPS ऑन किए उपस्थिति दर्ज नहीं होगी।', 'error');
+        refreshLiveGpsLocation();
+        return;
+    }
+
+    // 2. MANDATORY LIVE SELFIE CHECK
+    if (!capturedSelfieDataUrl) {
+        showToast('कृपया पहले अपनी लाइव सेल्फी फोटो खींचें (Capture)!', 'error');
+        return;
+    }
+    // ... इसके बाद Check-In में checkInGps और Check-Out में checkOutGps रिकॉर्ड होता है
+}
 
                                 <!-- Live GPS Location Box -->
                                 <div class="space-y-2 flex flex-col justify-between">
