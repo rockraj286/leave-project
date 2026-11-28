@@ -3800,34 +3800,8 @@ if (btnCheckIn) {
         btnCheckIn.title = '';
     }
 }
-        // renderEmployeeDashboard() के अंदर इस हिस्से को अपडेट करें:
-const btnCheckIn = document.getElementById('btnEmpCheckIn');
-const btnCheckOut = document.getElementById('btnEmpCheckOut');
+        
 
-const hasValidGps = Boolean(
-    currentLiveCoords &&
-    typeof currentLiveCoords.lat === 'number' &&
-    typeof currentLiveCoords.lng === 'number'
-);
-const hasCapturedPhoto = Boolean(capturedAttendancePhotoDataUrl);
-const alreadyCheckedInToday = Boolean(todayRec);
-
-if (btnCheckIn) {
-    if (alreadyCheckedInToday) {
-        btnCheckIn.disabled = true;
-        btnCheckIn.classList.add('opacity-50', 'cursor-not-allowed');
-        btnCheckIn.innerHTML = '<i class="fa-solid fa-circle-check"></i> आज की उपस्थिति दर्ज हो चुकी है';
-    } else if (!hasValidGps) {
-        btnCheckIn.disabled = true;
-        btnCheckIn.classList.add('opacity-50', 'cursor-not-allowed');
-        btnCheckIn.innerHTML = '<i class="fa-solid fa-location-dot"></i> पहले GPS चालू करें (GPS Required)';
-    } else {
-        // GPS चालू होते ही बटन सक्रिय करें
-        btnCheckIn.disabled = false;
-        btnCheckIn.classList.remove('opacity-50', 'cursor-not-allowed');
-        btnCheckIn.innerHTML = '<i class="fa-solid fa-right-to-bracket"></i> फोटो व लोकेशन सहित उपस्थित दर्ज करें (Check-In)';}
-    }
-}
     </script>
 </body>
 </html>
