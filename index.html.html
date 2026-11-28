@@ -3784,22 +3784,7 @@ window.addEventListener('DOMContentLoaded', startPortalAutoRefresh);
         { enableHighAccuracy: true, timeout: 10000, maximumAge: 0 }
     );
 }
-        // Check-In / Check-Out बटन पर GPS लॉक नियंत्रण
-const btnCheckIn = document.getElementById('btnEmpCheckIn');
-const btnCheckOut = document.getElementById('btnEmpCheckOut');
-const hasValidGps = Boolean(currentLiveCoords && typeof currentLiveCoords.lat === 'number' && typeof currentLiveCoords.lng === 'number');
-
-if (btnCheckIn) {
-    if (!hasValidGps) {
-        btnCheckIn.disabled = true;
-        btnCheckIn.classList.add('opacity-50', 'cursor-not-allowed');
-        btnCheckIn.title = 'पहले मोबाइल/ब्राउज़र में GPS Location चालू करें';
-    } else {
-        btnCheckIn.disabled = false;
-        btnCheckIn.classList.remove('opacity-50', 'cursor-not-allowed');
-        btnCheckIn.title = '';
-    }
-}
+        
         
 
     </script>
