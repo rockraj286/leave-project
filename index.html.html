@@ -3599,6 +3599,85 @@
             modal.classList.add('hidden');
             modal.classList.remove('flex');
         }
+        // =========================================================================
+// SMART AUTO-REFRESH & BACKGROUND SUPABASE DATA SYNC ENGINE
+// =========================================================================
+const AUTO_SYNC_INTERVAL_MS = 15000;      // हर 15 सेकंड में डेटा ऑटो-अपडेट (बिना लॉगआउट हुए)
+const FULL_PAGE_RELOAD_MS = 300000;       // हर 5 मिनट (300000 ms) में फुल पेज रिफ्रेश (केवल Idle होने पर)
+
+let autoSyncTimer = null;
+let fullReloadTimer = null;
+let isUserActivelyTyping = false;
+
+// 1. पता लगाएं कि यूज़र अभी कुछ टाइप कर रहा है या कैमरा चालू है (ताकि बीच में डेटा न मिटे)
+document.addEventListener('focusin', (e) => {
+    if (['INPUT', 'TEXTAREA', 'SELECT'].includes(e.target.tagName)) {
+        isUserActivelyTyping = true;
+    }
+});
+
+document.addEventListener('focusout', () => {
+    isUserActivelyTyping = false;
+});
+
+// 2. बैकग्राउंड में Supabase से ताज़ा डेटा खींचकर स्क्रीन अपडेट करना (बिना लॉगआउट किए)
+async function performSilentAutoRefresh() {
+    // यदि कैमरा चालू है या यूज़र टाइप कर रहा है, तो इस साइकिल को स्किप करें
+    if (isUserActivelyTyping || (typeof activeCameraStream !== 'undefined' && activeCameraStream !== null)) {
+        return;
+    }
+
+    try {
+        if (typeof supabaseClient !== 'undefined' && supabaseClient) {
+            const { data, error } = await supabaseClient
+                .from(SUPABASE_TABLE)
+                .select('state_payload')
+                .eq('id', SUPABASE_ROW_ID)
+                .maybeSingle();
+
+            if (!error && data && data.state_payload && typeof window.applyCloudSnapshotData === 'function') {
+                isApplyingSupabaseRemote = true;
+                window.applyCloudSnapshotData(data.state_payload);
+                isApplyingSupabaseRemote = false;
+            }
+        } else {
+            // LocalStorage से री-सिंक (यदि अन्य टैब में बदलाव हुआ हो)
+            loadAllStorageData();
+            if (currentSession && currentSession.role) {
+                renderAllViews();
+            }
+        }
+    } catch (err) {
+        console.warn('Silent auto-refresh skipped:', err.message);
+    }
+}
+
+// 3. टैब पर वापस आते ही तुरंत डेटा रिफ्रेश करें (Visibility Change)
+document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible') {
+        performSilentAutoRefresh();
+    }
+});
+
+// 4. ऑटो-रिफ्रेश टाइमर शुरू करें
+function startPortalAutoRefresh() {
+    if (autoSyncTimer) clearInterval(autoSyncTimer);
+    if (fullReloadTimer) clearInterval(fullReloadTimer);
+
+    // हर 15 सेकंड में लाइव डेटा सिंक
+    autoSyncTimer = setInterval(performSilentAutoRefresh, AUTO_SYNC_INTERVAL_MS);
+
+    // हर 5 मिनट में सुरक्षित फुल पेज रिफ्रेश (केवल तब जब यूज़र लॉगिन स्क्रीन पर हो या कुछ टाइप न कर रहा हो)
+    fullReloadTimer = setInterval(() => {
+        const isCameraOn = typeof activeCameraStream !== 'undefined' && activeCameraStream !== null;
+        if (!isUserActivelyTyping && !isCameraOn && (!currentSession || !currentSession.role)) {
+            window.location.reload();
+        }
+    }, FULL_PAGE_RELOAD_MS);
+}
+
+// पेज लोड होते ही ऑटो-रिफ्रेश चालू करें
+window.addEventListener('DOMContentLoaded', startPortalAutoRefresh);
     </script>
 </body>
 </html>
