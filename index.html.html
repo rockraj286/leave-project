@@ -3729,21 +3729,21 @@
             }
         }
 
-        function captureAttendanceSelfie() {
+       function captureAttendanceSelfie() {
             if (!currentLiveCoords) {
                 showToast('कृपया पहले GPS लोकेशन ऑन करें!', 'error');
                 refreshLiveGpsLocation();
                 return;
             }
             const video = document.getElementById('attCameraVideo');
-            const canvas = document.getElementById('attSnapshotCanvas');
-            const preview = document.getElementById('attCapturedPreview');
-            const badge = document.getElementById('selfieStatusBadge');
 
             if (!video || video.classList.contains('hidden')) {
                 showToast('पहले कैमरा चालू करें।', 'error');
                 return;
             }
+
+            applyWatermarkAndFinalizeSelfie(video, video.videoWidth || 480, video.videoHeight || 360);
+        }
 
             canvas.width = video.videoWidth || 480;
             canvas.height = video.videoHeight || 360;
