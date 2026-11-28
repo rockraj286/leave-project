@@ -566,35 +566,47 @@
                                 </div>
                             </div>
 
-                            <!-- LIVE CAMERA & GPS LOCATION VERIFICATION BOX -->
-                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 bg-emerald-50/70 border border-emerald-200 rounded-xl p-3 text-xs">
-                                <!-- Live Selfie Camera Box -->
-                                <div class="space-y-2">
-                                    <div class="flex items-center justify-between">
-                                        <span class="font-bold text-emerald-950"><i class="fa-solid fa-camera text-emerald-600 mr-1"></i>1. लाइव सेल्फी फोटो (Live Picture) *</span>
-                                        <span id="attPhotoStatusBadge" class="text-[10px] px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 font-bold">Pending</span>
-                                    </div>
-                                    <div class="relative w-full h-36 bg-slate-900 rounded-xl overflow-hidden border border-slate-300 flex items-center justify-center">
-                                        <video id="attLiveVideo" autoplay playsinline muted class="hidden w-full h-full object-cover"></video>
-                                        <img id="attCapturedPhotoPreview" alt="Live Attendance Selfie" class="hidden w-full h-full object-cover">
-                                        <canvas id="attPhotoCanvas" width="320" height="240" class="hidden"></canvas>
-                                        <div id="attCameraPlaceholder" class="text-center text-slate-300 px-3 space-y-1">
-                                            <i class="fa-solid fa-user-check text-2xl text-emerald-400"></i>
-                                            <p class="text-[11px]">उपस्थिति हेतु लाइव सेल्फी लें</p>
-                                        </div>
-                                    </div>
-                                    <div class="flex gap-1.5">
-                                        <button type="button" id="btnStartAttCamera" onclick="startAttendanceCamera()" class="flex-1 bg-slate-800 hover:bg-slate-900 text-white font-bold py-1.5 px-2.5 rounded-lg text-[11px] transition flex items-center justify-center gap-1">
-                                            <i class="fa-solid fa-video"></i> कैमरा चालू करें
-                                        </button>
-                                        <button type="button" id="btnCaptureAttPhoto" onclick="captureAttendancePhoto()" class="hidden flex-1 bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-1.5 px-2.5 rounded-lg text-[11px] transition flex items-center justify-center gap-1">
-                                            <i class="fa-solid fa-camera-retro"></i> फोटो खींचें (Capture)
-                                        </button>
-                                        <button type="button" id="btnRetakeAttPhoto" onclick="startAttendanceCamera()" class="hidden bg-amber-500 hover:bg-amber-600 text-slate-950 font-bold py-1.5 px-2.5 rounded-lg text-[11px] transition">
-                                            <i class="fa-solid fa-rotate-right"></i> पुनः लें
-                                        </button>
-                                    </div>
+                            <!-- DAILY LIVE GPS + SELFIE ATTENDANCE MODULE -->
+                <div class="bg-white rounded-3xl border border-emerald-200 shadow-sm overflow-hidden">
+                    <div class="bg-gradient-to-r from-emerald-700 to-teal-700 px-5 py-4 text-white flex flex-wrap items-center justify-between gap-2">
+                        <div class="flex items-center gap-2.5">
+                            <i class="fa-solid fa-location-crosshairs text-xl text-amber-300"></i>
+                            <div>
+                                <h3 class="text-base font-extrabold">दैनिक लाइव उपस्थिति मॉड्यूल (Mandatory Live GPS + Selfie)</h3>
+                                <p class="text-[11px] text-emerald-100">बिना GPS ऑन किए तथा लाइव सेल्फी फोटो खींचे उपस्थिति दर्ज नहीं होगी</p>
+                            </div>
+                        </div>
+                        <span id="liveClockDisplay" class="text-xs font-mono font-bold bg-black/25 px-3 py-1.5 rounded-xl">00:00:00</span>
+                    </div>
+
+                    <div class="p-5 grid grid-cols-1 lg:grid-cols-12 gap-6">
+                        <!-- Left: Live Camera Selfie Box -->
+                        <div class="lg:col-span-5 bg-slate-50 border border-slate-200 rounded-2xl p-4 space-y-3">
+                            <div class="flex items-center justify-between">
+                                <span class="text-xs font-extrabold text-slate-800"><i class="fa-solid fa-camera text-emerald-600 mr-1.5"></i>1. लाइव सेल्फी सत्यापन (अनिवार्य)</span>
+                                <span id="selfieStatusBadge" class="text-[10px] font-bold bg-amber-100 text-amber-800 px-2.5 py-0.5 rounded-full">फोटो लंबित</span>
+                            </div>
+
+                            <div class="relative bg-slate-900 rounded-xl overflow-hidden aspect-video flex items-center justify-center border border-slate-300">
+                                <video id="attCameraVideo" autoplay playsinline class="hidden w-full h-full object-cover"></video>
+                                <img id="attCapturedPreview" alt="Captured Selfie" class="hidden w-full h-full object-cover">
+                                <div id="attCameraPlaceholder" class="text-center text-slate-400 p-4 space-y-1">
+                                    <i class="fa-solid fa-camera-retro text-3xl text-slate-500"></i>
+                                    <p class="text-xs">कैमरा चालू करें और अपनी लाइव फोटो खींचें</p>
                                 </div>
+                                <canvas id="attSnapshotCanvas" class="hidden"></canvas>
+                            </div>
+
+                            <div class="flex gap-2">
+                                <button type="button" id="btnStartCamera" onclick="startAttendanceCamera()" class="flex-1 bg-slate-800 hover:bg-slate-900 text-white text-xs font-bold py-2.5 rounded-xl transition">
+                                    <i class="fa-solid fa-video mr-1"></i>कैमरा चालू करें
+                                </button>
+                                <button type="button" id="btnCapturePhoto" onclick="captureAttendanceSelfie()" disabled class="flex-1 bg-emerald-600 disabled:opacity-40 hover:bg-emerald-700 text-white text-xs font-bold py-2.5 rounded-xl transition">
+                                    <i class="fa-solid fa-camera mr-1"></i>फोटो खींचें (Capture)
+                                </button>
+                            </div>
+                        </div>
+
                                 <!-- Mandatory GPS Status Banner -->
 <div id="gpsStatusCard" class="p-4 rounded-2xl border-2 border-rose-300 bg-rose-50 space-y-2">
     <div class="flex flex-wrap items-center justify-between gap-2">
