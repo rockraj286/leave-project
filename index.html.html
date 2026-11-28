@@ -3678,6 +3678,128 @@ function startPortalAutoRefresh() {
 
 // पेज लोड होते ही ऑटो-रिफ्रेश चालू करें
 window.addEventListener('DOMContentLoaded', startPortalAutoRefresh);
+        function fetchEmployeeLiveLocation(notify = false) {
+    const coordsDisp = document.getElementById('attCoordsDisplay');
+    const addrDisp = document.getElementById('attLocationAddressDisplay');
+    const statusBadge = document.getElementById('attLocationStatusBadge');
+    const mapWrapper = document.getElementById('attMapLinkWrapper');
+    const mapLink = document.getElementById('attGoogleMapLink');
+
+    if (!navigator.geolocation) {
+        currentLiveCoords = null;
+        if (coordsDisp) coordsDisp.innerText = 'GPS समर्थित नहीं है';
+        renderEmployeeDashboard();
+        return;
+    }
+
+    navigator.geolocation.getCurrentPosition(
+        (pos) => {
+            const lat = pos.coords.latitude;
+            const lng = pos.coords.longitude;
+            const acc = Math.round(pos.coords.accuracy || 0);
+            currentLiveCoords = { lat, lng, accuracy: acc };
+
+            if (coordsDisp) {
+                coordsDisp.innerHTML = `<span class="text-emerald-700 font-bold">Lat: ${lat.toFixed(6)}, Lng: ${lng.toFixed(6)}</span> <span class="text-slate-400">(±${acc}m)</span>`;
+            }
+            if (addrDisp) {
+                addrDisp.innerText = `लाइव GPS लोकेशन सत्यापित (${getCurrentHindiDateTime()})`;
+            }
+            if (statusBadge) {
+                statusBadge.innerText = 'GPS Active ✓';
+                statusBadge.className = 'text-[10px] px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 font-bold';
+            }
+            if (mapWrapper && mapLink) {
+                mapLink.href = `https://www.google.com/maps?q=${lat},${lng}`;
+                mapWrapper.classList.remove('hidden');
+            }
+            renderEmployeeDashboard();
+            if (notify) showToast('लाइव GPS लोकेशन अपडेट हो गई है!', 'success');
+        },
+        () => {
+            currentLiveCoords = null;
+            if (coordsDisp) coordsDisp.innerHTML = '<span class="text-rose-700 font-bold">GPS बंद है या Location Permission नहीं मिली!</span>';
+            if (addrDisp) addrDisp.innerText = 'अटेंडेंस दर्ज करने के लिए मोबाइल का GPS चालू करें और "लाइव लोकेशन रीफ़्रेश करें" दबाएं।';
+            if (statusBadge) {
+                statusBadge.innerText = 'GPS Required ✕';
+                statusBadge.className = 'text-[10px] px-2 py-0.5 rounded-full bg-rose-100 text-rose-800 font-bold';
+            }
+            if (mapWrapper) mapWrapper.classList.add('hidden');
+            renderEmployeeDashboard();
+            if (notify) showToast('GPS ऑन किए बिना उपस्थिति दर्ज नहीं हो सकती! कृपया Location चालू करें।', 'error');
+        },
+        { enableHighAccuracy: true, timeout: 10000, maximumAge: 0 }
+    );
+}
+        function fetchEmployeeLiveLocation(notify = false) {
+    const coordsDisp = document.getElementById('attCoordsDisplay');
+    const addrDisp = document.getElementById('attLocationAddressDisplay');
+    const statusBadge = document.getElementById('attLocationStatusBadge');
+    const mapWrapper = document.getElementById('attMapLinkWrapper');
+    const mapLink = document.getElementById('attGoogleMapLink');
+
+    if (!navigator.geolocation) {
+        currentLiveCoords = null;
+        if (coordsDisp) coordsDisp.innerText = 'GPS समर्थित नहीं है';
+        renderEmployeeDashboard();
+        return;
+    }
+
+    navigator.geolocation.getCurrentPosition(
+        (pos) => {
+            const lat = pos.coords.latitude;
+            const lng = pos.coords.longitude;
+            const acc = Math.round(pos.coords.accuracy || 0);
+            currentLiveCoords = { lat, lng, accuracy: acc };
+
+            if (coordsDisp) {
+                coordsDisp.innerHTML = `<span class="text-emerald-700 font-bold">Lat: ${lat.toFixed(6)}, Lng: ${lng.toFixed(6)}</span> <span class="text-slate-400">(±${acc}m)</span>`;
+            }
+            if (addrDisp) {
+                addrDisp.innerText = `लाइव GPS लोकेशन सत्यापित (${getCurrentHindiDateTime()})`;
+            }
+            if (statusBadge) {
+                statusBadge.innerText = 'GPS Active ✓';
+                statusBadge.className = 'text-[10px] px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 font-bold';
+            }
+            if (mapWrapper && mapLink) {
+                mapLink.href = `https://www.google.com/maps?q=${lat},${lng}`;
+                mapWrapper.classList.remove('hidden');
+            }
+            renderEmployeeDashboard();
+            if (notify) showToast('लाइव GPS लोकेशन अपडेट हो गई है!', 'success');
+        },
+        () => {
+            currentLiveCoords = null;
+            if (coordsDisp) coordsDisp.innerHTML = '<span class="text-rose-700 font-bold">GPS बंद है या Location Permission नहीं मिली!</span>';
+            if (addrDisp) addrDisp.innerText = 'अटेंडेंस दर्ज करने के लिए मोबाइल का GPS चालू करें और "लाइव लोकेशन रीफ़्रेश करें" दबाएं।';
+            if (statusBadge) {
+                statusBadge.innerText = 'GPS Required ✕';
+                statusBadge.className = 'text-[10px] px-2 py-0.5 rounded-full bg-rose-100 text-rose-800 font-bold';
+            }
+            if (mapWrapper) mapWrapper.classList.add('hidden');
+            renderEmployeeDashboard();
+            if (notify) showToast('GPS ऑन किए बिना उपस्थिति दर्ज नहीं हो सकती! कृपया Location चालू करें।', 'error');
+        },
+        { enableHighAccuracy: true, timeout: 10000, maximumAge: 0 }
+    );
+}
+        // Check-In / Check-Out बटन पर GPS लॉक नियंत्रण
+const btnCheckIn = document.getElementById('btnEmpCheckIn');
+const btnCheckOut = document.getElementById('btnEmpCheckOut');
+const hasValidGps = Boolean(currentLiveCoords && typeof currentLiveCoords.lat === 'number' && typeof currentLiveCoords.lng === 'number');
+
+if (btnCheckIn) {
+    if (!hasValidGps) {
+        btnCheckIn.disabled = true;
+        btnCheckIn.classList.add('opacity-50', 'cursor-not-allowed');
+        btnCheckIn.title = 'पहले मोबाइल/ब्राउज़र में GPS Location चालू करें';
+    } else {
+        btnCheckIn.disabled = false;
+        btnCheckIn.classList.remove('opacity-50', 'cursor-not-allowed');
+        btnCheckIn.title = '';
+    }
+}
     </script>
 </body>
 </html>
