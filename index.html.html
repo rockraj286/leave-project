@@ -610,52 +610,8 @@
     <a id="gpsMapVerifyLink" href="#" target="_blank" class="hidden inline-flex items-center gap-1.5 text-xs font-bold text-blue-700 hover:underline">
         <i class="fa-solid fa-map-location-dot"></i> Google Maps पर अपनी लाइव लोकेशन देखें
     </a>
-</div>
-                                function initMandatoryGpsTracker() {
-    if (!navigator.geolocation) {
-        updateGpsStatusUI(false, 'आपके ब्राउज़र में GPS समर्थित नहीं है।');
-        return;
-    }
-    refreshLiveGpsLocation();
-    if (gpsWatchId !== null) {
-        navigator.geolocation.clearWatch(gpsWatchId);
-    }
-    gpsWatchId = navigator.geolocation.watchPosition(
-        (pos) => {
-            currentLiveCoords = {
-                lat: pos.coords.latitude.toFixed(6),
-                lng: pos.coords.longitude.toFixed(6),
-                accuracy: Math.round(pos.coords.accuracy || 10),
-                timestamp: new Date().toLocaleTimeString('en-IN')
-            };
-            updateGpsStatusUI(true);
-        },
-        (err) => {
-            currentLiveCoords = null;
-            updateGpsStatusUI(false, 'GPS बंद है या लोकेशन की अनुमति (Permission) नहीं दी गई है। कृपया लोकेशन ऑन करें।');
-        },
-        { enableHighAccuracy: true, maximumAge: 5000, timeout: 15000 }
-    );
-}
-                                function markEmployeeAttendance(direction) {
-    if (!currentSession || currentSession.role !== 'employee') return;
-
-    // 1. STRICT MANDATORY GPS CHECK (बिना GPS ऑन किए आगे नहीं बढ़ेगा)
-    if (!currentLiveCoords || !currentLiveCoords.lat || !currentLiveCoords.lng) {
-        showToast('GPS लोकेशन बंद है! बिना GPS ऑन किए उपस्थिति दर्ज नहीं होगी।', 'error');
-        refreshLiveGpsLocation();
-        return;
-    }
-
-    // 2. MANDATORY LIVE SELFIE CHECK
-    if (!capturedSelfieDataUrl) {
-        showToast('कृपया पहले अपनी लाइव सेल्फी फोटो खींचें (Capture)!', 'error');
-        return;
-    }
-    // ... इसके बाद Check-In में checkInGps और Check-Out में checkOutGps रिकॉर्ड होता है
-}
-
-                                <!-- Live GPS Location Box -->
+</div>        
+                        <!-- Live GPS Location Box -->
                                 <div class="space-y-2 flex flex-col justify-between">
                                     <div class="space-y-1.5">
                                         <div class="flex items-center justify-between">
@@ -3645,5 +3601,238 @@
             modal.classList.remove('flex');
         }
     </script>
+    // 6. MANDATORY LIVE GPS & CAMERA SELFIE ATTENDANCE ENGINE
+        // =========================================================================
+        function initMandatoryGpsTracker() {
+            if (!navigator.geolocation) {
+                updateGpsStatusUI(false, 'आपके ब्राउज़र में GPS समर्थित नहीं है।');
+                return;
+            }
+            refreshLiveGpsLocation();
+            if (gpsWatchId !== null) {
+                navigator.geolocation.clearWatch(gpsWatchId);
+            }
+            gpsWatchId = navigator.geolocation.watchPosition(
+                (pos) => {
+                    currentLiveCoords = {
+                        lat: pos.coords.latitude.toFixed(6),
+                        lng: pos.coords.longitude.toFixed(6),
+                        accuracy: Math.round(pos.coords.accuracy || 10),
+                        timestamp: new Date().toLocaleTimeString('en-IN')
+                    };
+                    updateGpsStatusUI(true);
+                },
+                (err) => {
+                    currentLiveCoords = null;
+                    updateGpsStatusUI(false, 'GPS बंद है या लोकेशन की अनुमति (Permission) नहीं दी गई है। कृपया लोकेशन ऑन करें।');
+                },
+                { enableHighAccuracy: true, maximumAge: 5000, timeout: 15000 }
+            );
+        }
+
+        function refreshLiveGpsLocation() {
+            if (!navigator.geolocation) {
+                showToast('आपके डिवाइस में GPS उपलब्ध नहीं है।', 'error');
+                return;
+            }
+            showToast('लाइव GPS लोकेशन प्राप्त की जा रही है...', 'info');
+            navigator.geolocation.getCurrentPosition(
+                (pos) => {
+                    currentLiveCoords = {
+                        lat: pos.coords.latitude.toFixed(6),
+                        lng: pos.coords.longitude.toFixed(6),
+                        accuracy: Math.round(pos.coords.accuracy || 10),
+                        timestamp: new Date().toLocaleTimeString('en-IN')
+                    };
+                    updateGpsStatusUI(true);
+                    showToast('लाइव GPS लोकेशन सत्यापित हो गई!', 'success');
+                },
+                (err) => {
+                    currentLiveCoords = null;
+                    updateGpsStatusUI(false, 'GPS लोकेशन ऑन नहीं है! मोबाइल सेटिंग्स / ब्राउज़र से Location ऑन करें।');
+                    showToast('GPS ऑन किए बिना उपस्थिति दर्ज नहीं होगी!', 'error');
+                },
+                { enableHighAccuracy: true, timeout: 12000 }
+            );
+        }
+
+        function updateGpsStatusUI(isActive, errorMsg = '') {
+            const card = document.getElementById('gpsStatusCard');
+            const dot = document.getElementById('gpsPulseDot');
+            const title = document.getElementById('gpsStatusTitle');
+            const coordsText = document.getElementById('gpsCoordsText');
+            const mapLink = document.getElementById('gpsMapVerifyLink');
+
+            if (!card) return;
+
+            if (isActive && currentLiveCoords) {
+                card.className = 'p-4 rounded-2xl border-2 border-emerald-400 bg-emerald-50 space-y-1.5';
+                dot.className = 'w-3 h-3 rounded-full bg-emerald-600';
+                title.className = 'text-xs sm:text-sm font-extrabold text-emerald-900';
+                title.textContent = `GPS लोकेशन सक्रिय एवं सत्यापित (±${currentLiveCoords.accuracy}m)`;
+                coordsText.className = 'text-xs font-mono font-bold text-emerald-800';
+                coordsText.textContent = `Lat: ${currentLiveCoords.lat}° N, Lng: ${currentLiveCoords.lng}° E • समय: ${currentLiveCoords.timestamp}`;
+                mapLink.href = `https://www.google.com/maps?q=${currentLiveCoords.lat},${currentLiveCoords.lng}`;
+                mapLink.classList.remove('hidden');
+            } else {
+                card.className = 'p-4 rounded-2xl border-2 border-rose-300 bg-rose-50 space-y-2';
+                dot.className = 'w-3 h-3 rounded-full bg-rose-600 animate-ping';
+                title.className = 'text-xs sm:text-sm font-extrabold text-rose-900';
+                title.textContent = 'GPS लोकेशन बंद है (उपस्थिति लॉक)';
+                coordsText.className = 'text-xs font-bold text-rose-800';
+                coordsText.textContent = errorMsg || 'कृपया अपने मोबाइल/ब्राउज़र में GPS चालू करें।';
+                mapLink.classList.add('hidden');
+            }
+        }
+
+        async function startAttendanceCamera() {
+            if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+                showToast('आपके ब्राउज़र में कैमरा समर्थित नहीं है।', 'error');
+                return;
+            }
+            try {
+                stopAttendanceCamera();
+                activeCameraStream = await navigator.mediaDevices.getUserMedia({
+                    video: { facingMode: 'user' },
+                    audio: false
+                });
+                const video = document.getElementById('attCameraVideo');
+                const preview = document.getElementById('attCapturedPreview');
+                const placeholder = document.getElementById('attCameraPlaceholder');
+                const btnCapture = document.getElementById('btnCapturePhoto');
+
+                video.srcObject = activeCameraStream;
+                video.classList.remove('hidden');
+                preview.classList.add('hidden');
+                placeholder.classList.add('hidden');
+                btnCapture.disabled = false;
+                showToast('कैमरा चालू हो गया है, अब फोटो खींचें।', 'info');
+            } catch (err) {
+                showToast('कैमरा अनुमति (Permission) अस्वीकृत या कैमरा उपलब्ध नहीं है।', 'error');
+            }
+        }
+
+        function stopAttendanceCamera() {
+            if (activeCameraStream) {
+                activeCameraStream.getTracks().forEach(t => t.stop());
+                activeCameraStream = null;
+            }
+        }
+
+        function captureAttendanceSelfie() {
+            if (!currentLiveCoords) {
+                showToast('कृपया पहले GPS लोकेशन ऑन करें!', 'error');
+                refreshLiveGpsLocation();
+                return;
+            }
+            const video = document.getElementById('attCameraVideo');
+            const canvas = document.getElementById('attSnapshotCanvas');
+            const preview = document.getElementById('attCapturedPreview');
+            const badge = document.getElementById('selfieStatusBadge');
+
+            if (!video || video.classList.contains('hidden')) {
+                showToast('पहले कैमरा चालू करें।', 'error');
+                return;
+            }
+
+            canvas.width = video.videoWidth || 480;
+            canvas.height = video.videoHeight || 360;
+            const ctx = canvas.getContext('2d');
+            ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+
+            // Watermark Timestamp & GPS Coordinates
+            ctx.fillStyle = 'rgba(15, 23, 42, 0.78)';
+            ctx.fillRect(0, canvas.height - 46, canvas.width, 46);
+            ctx.fillStyle = '#34d399';
+            ctx.font = 'bold 13px monospace';
+            ctx.fillText(`GPS: ${currentLiveCoords.lat}, ${currentLiveCoords.lng}`, 10, canvas.height - 26);
+            ctx.fillStyle = '#ffffff';
+            ctx.font = '12px sans-serif';
+            ctx.fillText(`Date: ${formatHindiDate(getTodayIsoDate())} | Time: ${new Date().toLocaleTimeString('en-IN')}`, 10, canvas.height - 9);
+
+            capturedSelfieDataUrl = canvas.toDataURL('image/jpeg', 0.72);
+            preview.src = capturedSelfieDataUrl;
+            preview.classList.remove('hidden');
+            video.classList.add('hidden');
+            stopAttendanceCamera();
+
+            badge.className = 'text-[10px] font-bold bg-emerald-100 text-emerald-800 px-2.5 py-0.5 rounded-full';
+            badge.textContent = 'लाइव सेल्फी तैयार ✓';
+            showToast('लाइव सेल्फी GPS वॉटरमार्क के साथ कैप्चर हो गई!', 'success');
+        }
+
+        function markEmployeeAttendance(direction) {
+            if (!currentSession || currentSession.role !== 'employee') return;
+
+            // 1. STRICT MANDATORY GPS CHECK
+            if (!currentLiveCoords || !currentLiveCoords.lat || !currentLiveCoords.lng) {
+                showToast('GPS लोकेशन बंद है! बिना GPS ऑन किए उपस्थिति दर्ज नहीं होगी।', 'error');
+                refreshLiveGpsLocation();
+                return;
+            }
+
+            // 2. MANDATORY LIVE SELFIE CHECK
+            if (!capturedSelfieDataUrl) {
+                showToast('कृपया पहले अपनी लाइव सेल्फी फोटो खींचें (Capture)!', 'error');
+                return;
+            }
+
+            const today = getTodayIsoDate();
+            const nowMs = Date.now();
+            const nowTimeStr = new Date().toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' });
+            const shift = document.getElementById('attShiftSelect').value;
+
+            let rec = attendanceRecords.find(r => r.empId === currentSession.empId && r.date === today);
+
+            if (direction === 'IN') {
+                if (rec && rec.checkInTime) {
+                    showToast(`आपका आज का आगमन (Check-In) पहले ही ${rec.checkInTime} बजे दर्ज हो चुका है।`, 'error');
+                    return;
+                }
+                rec = {
+                    id: 'ATT-' + nowMs,
+                    empId: currentSession.empId,
+                    date: today,
+                    shift,
+                    checkInTime: nowTimeStr,
+                    checkInMs: nowMs,
+                    checkInGps: { ...currentLiveCoords },
+                    checkInPhoto: capturedSelfieDataUrl,
+                    checkOutTime: '',
+                    checkOutMs: null,
+                    checkOutGps: null,
+                    checkOutPhoto: '',
+                    hoursWorked: 0
+                };
+                attendanceRecords.push(rec);
+                showToast(`आगमन (Check-In) ${nowTimeStr} बजे लाइव GPS सहित दर्ज हो गया!`, 'success');
+            } else if (direction === 'OUT') {
+                if (!rec || !rec.checkInTime) {
+                    showToast('प्रस्थान (Check-Out) से पहले आगमन (Check-In) दर्ज करना आवश्यक है।', 'error');
+                    return;
+                }
+                if (rec.checkOutTime) {
+                    showToast(`आपका आज का प्रस्थान (Check-Out) पहले ही ${rec.checkOutTime} बजे दर्ज हो चुका है।`, 'error');
+                    return;
+                }
+                rec.checkOutTime = nowTimeStr;
+                rec.checkOutMs = nowMs;
+                rec.checkOutGps = { ...currentLiveCoords };
+                rec.checkOutPhoto = capturedSelfieDataUrl;
+                const diffHours = ((nowMs - rec.checkInMs) / (1000 * 60 * 60));
+                rec.hoursWorked = Number(diffHours.toFixed(2));
+                showToast(`प्रस्थान (Check-Out) ${nowTimeStr} बजे दर्ज हो गया! कुल अवधि: ${rec.hoursWorked} घंटे`, 'success');
+            }
+
+            // Reset selfie for next action
+            capturedSelfieDataUrl = '';
+            document.getElementById('attCapturedPreview').classList.add('hidden');
+            document.getElementById('attCameraPlaceholder').classList.remove('hidden');
+            document.getElementById('selfieStatusBadge').className = 'text-[10px] font-bold bg-amber-100 text-amber-800 px-2.5 py-0.5 rounded-full';
+            document.getElementById('selfieStatusBadge').textContent = 'फोटो लंबित';
+
+            saveAllStorageData();
+            renderEmployeeView();
+        }
 </body>
 </html>
