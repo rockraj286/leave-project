@@ -3976,9 +3976,47 @@ window.addEventListener('DOMContentLoaded', startPortalAutoRefresh);
         { enableHighAccuracy: true, timeout: 10000, maximumAge: 0 }
     );
 }
+</script>
+    <script>
+(function() {
+    const SESSION_KEY = 'e_avkash_persistent_session_v1';
 
-        
+    // 1. Login hote hi session save karein
+    const origStartSession = window.startAuthenticatedSession;
+    if (typeof origStartSession === 'function') {
+        window.startAuthenticatedSession = function(role, empId, dept, displayName) {
+            try {
+                localStorage.setItem(SESSION_KEY, JSON.stringify({ role, empId, dept, displayName }));
+            } catch (e) {}
+            return origStartSession.apply(this, arguments);
+        };
+    }
 
-    </script>
+    // 2. Logout par hi session delete karein
+    const origLogout = window.logoutSession;
+    if (typeof origLogout === 'function') {
+        window.logoutSession = function() {
+            try {
+                localStorage.removeItem(SESSION_KEY);
+            } catch (e) {}
+            return origLogout.apply(this, arguments);
+        };
+    }
+
+    // 3. Page refresh hone ke baad auto-login restore karein
+    window.addEventListener('load', function() {
+        try {
+            const raw = localStorage.getItem(SESSION_KEY);
+            if (!raw) return;
+            const s = JSON.parse(raw);
+            if (s && s.role && (!currentSession || !currentSession.role)) {
+                window.startAuthenticatedSession(s.role, s.empId, s.dept, s.displayName);
+            }
+        } catch (e) {
+            localStorage.removeItem(SESSION_KEY);
+        }
+    });
+})();
+</script>
 </body>
 </html>
