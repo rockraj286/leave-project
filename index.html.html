@@ -1634,6 +1634,7 @@
         const STORAGE_KEY_ATTENDANCE = 'e_avkash_attendance_records_v4_clean';
         const STORAGE_KEY_DESIGNATIONS = 'e_avkash_designations_v4_clean';
         const STORAGE_KEY_SUPABASE_CFG = 'e_avkash_supabase_config_v1';
+        const STORAGE_KEY_SESSION = 'e_avkash_active_session_v4';
 
         const DEFAULT_DEPT_PINS = {
             'Chc Chaumahla': '1101',
@@ -1932,6 +1933,18 @@ function syncSelectedEmployeeToInput() {
             populateRegisteredEmployeeDropdown();
             populateDesignationDropdown();
             initSignaturePadCanvas();
+            // Refresh ke baad auto-login restore karne ke liye
+try {
+    const savedSessionRaw = localStorage.getItem(STORAGE_KEY_SESSION);
+    if (savedSessionRaw) {
+        const s = JSON.parse(savedSessionRaw);
+        if (s && s.role) {
+            startAuthenticatedSession(s.role, s.empId, s.dept, s.displayName);
+        }
+    }
+} catch (err) {
+    localStorage.removeItem(STORAGE_KEY_SESSION);
+}
             initSupabaseCloudSync();
         };
 
@@ -2164,6 +2177,7 @@ function syncSelectedEmployeeToInput() {
             e.target.reset();
             showToast(`स्वागत है ${fullName}! आपकी प्रोफ़ाइल और पिन सुरक्षित हो गया है।`, 'success');
             startAuthenticatedSession('employee', newEmp.empId, newEmp.department, newEmp.name);
+            localStorage.setItem(STORAGE_KEY_SESSION, JSON.stringify(currentSession));
         }
 
         function handleEmployeeLogin(e) {
@@ -2299,6 +2313,7 @@ function syncSelectedEmployeeToInput() {
         function logoutSession() {
             stopAttendanceCamera();
             currentSession = { role: null, empId: null, dept: null, displayName: '' };
+            localStorage.removeItem(STORAGE_KEY_SESSION);
             const appShell = document.getElementById('authenticatedApp');
             appShell.classList.add('hidden');
             appShell.classList.remove('flex');
