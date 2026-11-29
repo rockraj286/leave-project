@@ -55,6 +55,107 @@
         ::-webkit-scrollbar-thumb:hover {
             background: #94a3b8; 
         }
+        /* ==========================================
+   MOBILE RESPONSIVE AUTO-ADJUST STYLES
+   ========================================== */
+@media (max-width: 768px) {
+    /* Screen se bahar overflow (side scroll) rokne ke liye */
+    html, body {
+        overflow-x: hidden !important;
+        width: 100% !important;
+    }
+
+    /* Mobile par Login Card sabse upar dikhe, aur Info section uske neeche */
+    #authPortal > div.max-w-5xl {
+        display: flex !important;
+        flex-direction: column-reverse !important;
+        padding-top: 16px !important;
+        padding-bottom: 24px !important;
+        gap: 20px !important;
+    }
+
+    /* Login card aur panels ka padding mobile ke hisab se compact */
+    #authPanel-employee,
+    #authPanel-dept_head,
+    #authPanel-office_head,
+    #authPanel-moic {
+        padding: 16px !important;
+    }
+
+    /* Employee Login / Register switch buttons */
+    #empModeBtn-login,
+    #empModeBtn-register {
+        font-size: 11px !important;
+        padding: 10px 6px !important;
+        text-align: center !important;
+        line-height: 1.3 !important;
+    }
+
+    /* Mobile par Header sticky na rahe taki screen aadhi block na ho */
+    header.sticky {
+        position: relative !important;
+    }
+
+    header button {
+        flex: 1 1 45% !important;
+        justify-content: center !important;
+        font-size: 11px !important;
+        padding: 8px 10px !important;
+    }
+
+    /* Sabhi Input, Select aur Textarea touch-friendly aur bina auto-zoom ke */
+    input:not([type="checkbox"]):not([type="radio"]),
+    select,
+    textarea {
+        font-size: 16px !important;
+        min-height: 44px !important;
+    }
+
+    /* Daily Attendance ke Shift, Note, Check-In aur Check-Out buttons full width */
+    #empAttShiftSelect,
+    #empAttNoteInput,
+    #btnEmpCheckIn,
+    #btnEmpCheckOut {
+        width: 100% !important;
+        min-width: 100% !important;
+        justify-content: center !important;
+        padding-top: 12px !important;
+        padding-bottom: 12px !important;
+    }
+
+    /* 5th Leave Balance card (RH) mobile par poori width le taki layout balanced dikhe */
+    #view-employee > div.grid.grid-cols-2 > div:last-child {
+        grid-column: span 2 / span 2 !important;
+    }
+
+    /* Modals aur A4 Print Preview mobile screen me fit rahe */
+    #printModal > div,
+    #changePinModal > div,
+    #digitalSignModal > div,
+    #officerNameModal > div {
+        max-height: 92vh !important;
+        overflow-y: auto !important;
+        margin: 8px !important;
+    }
+
+    #printModalContent {
+        padding: 16px !important;
+    }
+
+    /* Tables mobile par smoothly swipe ho sakein */
+    .overflow-x-auto {
+        -webkit-overflow-scrolling: touch !important;
+    }
+
+    /* Toast notification mobile par bottom-center me aaye */
+    #toastContainer {
+        left: 0 !important;
+        right: 0 !important;
+        bottom: 12px !important;
+        max-width: 100% !important;
+        padding: 0 12px !important;
+    }
+}
     </style>
 </head>
 <body class="text-slate-800 min-h-screen flex flex-col">
