@@ -181,12 +181,7 @@
                             यदि आप पहली बार पोर्टल का उपयोग कर रहे हैं, तो ऊपर <strong>"नया पंजीकरण / पिन बनाएं"</strong> पर क्लिक करके अपनी प्रोफ़ाइल व पिन जनरेट करें।
                         </div>
 
-                        <div>
-                            <label class="block text-xs font-bold text-slate-700 mb-1">पंजीकृत कर्मचारी चुनें (Registered Employee Profile)</label>
-                            <select id="empLoginSelect" onchange="syncSelectedEmployeeToInput()" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 bg-slate-50 text-xs font-semibold outline-none focus:ring-2 focus:ring-blue-500">
-                                <!-- Populated dynamically -->
-                            </select>
-                        </div>
+                        
 
                         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
                             <div>
@@ -1772,10 +1767,14 @@
 
             populateRegisteredEmployeeDropdown();
             populateDesignationDropdown();
-            if (currentSession && currentSession.role) {
-                renderAllViews();
-            }
-        };
+            // Login screen par employee names hide rakhne ke liye dropdown disable kiya gaya hai
+    const idInp = document.getElementById('empLoginIdInput');
+    if (idInp) idInp.value = '';
+}
+
+function syncSelectedEmployeeToInput() {
+    // Ab manual ID entry hogi
+};
 
         function resetDemoData() {
             localStorage.removeItem(STORAGE_KEY_LEAVES);
@@ -2087,20 +2086,20 @@
         }
 
         function resetSelectedEmployeePin() {
-            const idInput = document.getElementById('empLoginIdInput').value.trim().toUpperCase();
-            if (!idInput) {
-                showToast('कृपया पहले कर्मचारी आईडी चुनें या दर्ज करें।', 'warning');
-                return;
-            }
-            const emp = employeesList.find(item => item.empId.toUpperCase() === idInput);
-            if (!emp) {
-                showToast('कर्मचारी प्रोफ़ाइल नहीं मिली।', 'error');
-                return;
-            }
-            emp.pin = '1234';
-            saveAllStorageData();
-            showToast(`${emp.name} (${emp.empId}) का पिन रीसेट होकर 1234 कर दिया गया है।`, 'success');
-        }
+    const idInput = document.getElementById('empLoginIdInput').value.trim().toUpperCase();
+    if (!idInput) {
+        showToast('कृपया पहले अपनी कर्मचारी आईडी / मोबाइल नंबर दर्ज करें।', 'warning');
+        return;
+    }
+    const emp = employeesList.find(item => item.empId.toUpperCase() === idInput);
+    if (!emp) {
+        showToast('यह कर्मचारी आईडी पंजीकृत नहीं है।', 'error');
+        return;
+    }
+    emp.pin = '1234';
+    saveAllStorageData();
+    showToast(`आईडी (${emp.empId}) का पिन रीसेट होकर 1234 कर दिया गया है।`, 'success');
+}
 
         function handleAdminLogin(e, role) {
             e.preventDefault();
