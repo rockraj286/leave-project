@@ -4125,5 +4125,179 @@ window.addEventListener('DOMContentLoaded', startPortalAutoRefresh);
     setInterval(syncBcmoLiveAttendance, 3000);
 })();
 </script>
+    <script>
+(function() {
+    let bcmoMgrTab = 'emps';
+
+    function injectBcmoDataManagerPanel() {
+        const moicSection = document.getElementById('view-moic');
+        if (!moicSection) return;
+
+        let panel = document.getElementById('bcmoLiveDataManagerPanel');
+        if (!panel) {
+            panel = document.createElement('div');
+            panel.id = 'bcmoLiveDataManagerPanel';
+            panel.className = 'bg-white rounded-2xl border border-rose-200 shadow-sm overflow-hidden';
+            moicSection.appendChild(panel);
+        }
+
+        panel.innerHTML = `
+            <div class="bg-gradient-to-r from-rose-900 via-slate-900 to-slate-800 px-5 py-3.5 text-white flex flex-wrap items-center justify-between gap-2">
+                <div class="flex items-center gap-2.5">
+                    <span class="w-8 h-8 rounded-lg bg-rose-500/20 border border-rose-400/40 text-rose-300 flex items-center justify-center">
+                        <i class="fa-solid fa-database"></i>
+                    </span>
+                    <div>
+                        <h3 class="text-sm font-bold">BCMO लाइव डेटा प्रबंधन (Live Edit / Delete Manager)</h3>
+                        <p class="text-[11px] text-rose-200">मोबाइल से ही कर्मचारी एडिट/डिलीट करें या डेमो अटेंडेंस व अवकाश हटाएं (तुरंत Supabase सिंक)</p>
+                    </div>
+                </div>
+                <div class="flex gap-1.5 text-xs font-bold">
+                    <button type="button" onclick="window.switchBcmoMgrTab('emps')" class="px-3 py-1.5 rounded-lg ${bcmoMgrTab === 'emps' ? 'bg-white text-slate-900' : 'bg-white/15 text-white'}">
+                        कर्मचारी (${employeesList.length})
+                    </button>
+                    <button type="button" onclick="window.switchBcmoMgrTab('att')" class="px-3 py-1.5 rounded-lg ${bcmoMgrTab === 'att' ? 'bg-white text-slate-900' : 'bg-white/15 text-white'}">
+                        अटेंडेंस (${attendanceRecords.length})
+                    </button>
+                    <button type="button" onclick="window.switchBcmoMgrTab('leaves')" class="px-3 py-1.5 rounded-lg ${bcmoMgrTab === 'leaves' ? 'bg-white text-slate-900' : 'bg-white/15 text-white'}">
+                        अवकाश (${leaveRecords.length})
+                    </button>
+                </div>
+            </div>
+            <div id="bcmoMgrBody" class="p-4 max-h-[420px] overflow-y-auto space-y-2.5 text-xs"></div>
+        `;
+
+        const body = document.getElementById('bcmoMgrBody');
+        if (!body) return;
+
+        if (bcmoMgrTab === 'emps') {
+            if (employeesList.length === 0) {
+                body.innerHTML = `<div class="text-center py-6 text-slate-400">कोई पंजीकृत कर्मचारी नहीं है।</div>`;
+                return;
+            }
+            body.innerHTML = employeesList.map(emp => `
+                <div class="border border-slate-200 rounded-xl p-3 bg-slate-50 flex flex-wrap items-center justify-between gap-2">
+                    <div>
+                        <div class="font-bold text-slate-900">${emp.name} <span class="font-mono text-blue-600">(${emp.empId})</span></div>
+                        <div class="text-[11px] text-slate-500">${emp.designation} • ${emp.department} • PIN: <strong class="font-mono text-slate-800">${emp.pin}</strong></div>
+                    </div>
+                    <div class="flex items-center gap-1.5">
+                        <button type="button" onclick="window.bcmoEditEmployee('${emp.empId}')" class="bg-blue-600 hover:bg-blue-700 text-white font-bold px-2.5 py-1.5 rounded-lg">
+                            <i class="fa-solid fa-pen mr-1"></i>Edit
+                        </button>
+                        <button type="button" onclick="window.bcmoDeleteEmployee('${emp.empId}')" class="bg-rose-600 hover:bg-rose-700 text-white font-bold px-2.5 py-1.5 rounded-lg">
+                            <i class="fa-solid fa-trash mr-1"></i>Delete
+                        </button>
+                    </div>
+                </div>
+            `).join('');
+        } else if (bcmoMgrTab === 'att') {
+            if (attendanceRecords.length === 0) {
+                body.innerHTML = `<div class="text-center py-6 text-slate-400">कोई अटेंडेंस रिकॉर्ड नहीं है।</div>`;
+                return;
+            }
+            body.innerHTML = `
+                <div class="flex justify-end pb-1">
+                    <button type="button" onclick="window.bcmoClearAllAttendance()" class="bg-rose-100 hover:bg-rose-200 text-rose-800 font-bold px-3 py-1 rounded-lg border border-rose-300">
+                        <i class="fa-solid fa-broom mr-1"></i>सभी अटेंडेंस डिलीट करें
+                    </button>
+                </div>
+                ${attendanceRecords.map(r => `
+                    <div class="border border-slate-200 rounded-xl p-3 bg-slate-50 flex flex-wrap items-center justify-between gap-2">
+                        <div>
+                            <div class="font-bold text-slate-900">${r.empName} <span class="font-mono text-blue-600">(${r.empId})</span></div>
+                            <div class="text-[11px] text-slate-500">${formatHindiDate(r.date)} • In: <strong>${r.checkInTime}</strong> | Out: <strong>${r.checkOutTime || '--'}</strong></div>
+                        </div>
+                        <button type="button" onclick="window.bcmoDeleteAttendance('${r.id}')" class="bg-rose-600 hover:bg-rose-700 text-white font-bold px-2.5 py-1.5 rounded-lg">
+                            <i class="fa-solid fa-trash mr-1"></i>Delete
+                        </button>
+                    </div>
+                `).join('')}
+            `;
+        } else if (bcmoMgrTab === 'leaves') {
+            if (leaveRecords.length === 0) {
+                body.innerHTML = `<div class="text-center py-6 text-slate-400">कोई अवकाश आवेदन नहीं है।</div>`;
+                return;
+            }
+            body.innerHTML = leaveRecords.map(l => `
+                <div class="border border-slate-200 rounded-xl p-3 bg-slate-50 flex flex-wrap items-center justify-between gap-2">
+                    <div>
+                        <div class="font-bold text-slate-900">${l.empName} <span class="font-mono text-emerald-700">(${l.id})</span></div>
+                        <div class="text-[11px] text-slate-500">${l.leaveType} (${l.totalDays} दिन) • ${formatHindiDate(l.startDate)} से ${formatHindiDate(l.endDate)} • ${l.stage}</div>
+                    </div>
+                    <button type="button" onclick="window.bcmoDeleteLeave('${l.id}')" class="bg-rose-600 hover:bg-rose-700 text-white font-bold px-2.5 py-1.5 rounded-lg">
+                        <i class="fa-solid fa-trash mr-1"></i>Delete
+                    </button>
+                </div>
+            `).join('');
+        }
+    }
+
+    window.switchBcmoMgrTab = function(tab) {
+        bcmoMgrTab = tab;
+        injectBcmoDataManagerPanel();
+    };
+
+    window.bcmoEditEmployee = function(empId) {
+        const emp = employeesList.find(e => e.empId === empId);
+        if (!emp) return;
+        const newName = prompt('कर्मचारी का नया नाम लिखें:', emp.name);
+        if (newName === null) return;
+        const newPin = prompt('नया 4-अंकों का PIN लिखें:', emp.pin);
+        if (newPin === null) return;
+        if (!/^\d{4}$/.test(newPin.trim())) {
+            showToast('PIN केवल 4 अंकों का होना चाहिए!', 'error');
+            return;
+        }
+        emp.name = newName.trim() || emp.name;
+        emp.pin = newPin.trim();
+        saveAllStorageData();
+        renderAllViews();
+        showToast(`${emp.empId} का डेटा अपडेट हो गया!`, 'success');
+    };
+
+    window.bcmoDeleteEmployee = function(empId) {
+        if (!confirm(`क्या आप कर्मचारी (${empId}) को स्थायी रूप से डिलीट करना चाहते हैं?`)) return;
+        employeesList = employeesList.filter(e => e.empId !== empId);
+        saveAllStorageData();
+        renderAllViews();
+        showToast(`कर्मचारी ${empId} डिलीट कर दिया गया।`, 'warning');
+    };
+
+    window.bcmoDeleteAttendance = function(attId) {
+        if (!confirm('क्या आप इस अटेंडेंस एंट्री को डिलीट करना चाहते हैं?')) return;
+        attendanceRecords = attendanceRecords.filter(r => r.id !== attId);
+        saveAllStorageData();
+        renderAllViews();
+        showToast('अटेंडेंस एंट्री डिलीट हो गई।', 'warning');
+    };
+
+    window.bcmoClearAllAttendance = function() {
+        if (!confirm('क्या आप सभी कर्मचारियों के सारे अटेंडेंस रिकॉर्ड डिलीट करना चाहते हैं?')) return;
+        attendanceRecords = [];
+        saveAllStorageData();
+        renderAllViews();
+        showToast('सभी अटेंडेंस रिकॉर्ड साफ़ कर दिए गए।', 'warning');
+    };
+
+    window.bcmoDeleteLeave = function(leaveId) {
+        if (!confirm(`क्या आप अवकाश आवेदन (${leaveId}) को डिलीट करना चाहते हैं?`)) return;
+        leaveRecords = leaveRecords.filter(l => l.id !== leaveId);
+        saveAllStorageData();
+        renderAllViews();
+        showToast(`अवकाश आवेदन ${leaveId} डिलीट हो गया।`, 'warning');
+    };
+
+    // BCMO Dashboard render hote hi is panel ko auto-update karein
+    const origRenderMoic = window.renderMoicDashboard;
+    if (typeof origRenderMoic === 'function') {
+        window.renderMoicDashboard = function() {
+            const res = origRenderMoic.apply(this, arguments);
+            injectBcmoDataManagerPanel();
+            return res;
+        };
+    }
+})();
+</script>
 </body>
 </html>
