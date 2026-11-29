@@ -4084,6 +4084,46 @@ window.addEventListener('DOMContentLoaded', startPortalAutoRefresh);
     // 6. Har 4 second me live sync chalayein
     setInterval(fastAutoSync, 4000);
 })();
+        
+</script>
+    <script>
+(function() {
+    async function syncBcmoLiveAttendance() {
+        // Agar camera on hai ya user kuch type kar raha hai to skip karein
+        const el = document.activeElement;
+        const typing = el && (el.tagName === 'TEXTAREA' || (el.tagName === 'INPUT' && !['button','submit','date','month','checkbox'].includes(el.type)));
+        const camOn = typeof attCameraStream !== 'undefined' && attCameraStream !== null;
+        if (typing || camOn) return;
+
+        try {
+            if (typeof supabaseClient !== 'undefined' && supabaseClient) {
+                const { data, error } = await supabaseClient
+                    .from(SUPABASE_TABLE)
+                    .select('state_payload')
+                    .eq('id', SUPABASE_ROW_ID)
+                    .maybeSingle();
+
+                if (!error && data && data.state_payload) {
+                    isApplyingSupabaseRemote = true;
+                    try {
+                        window.applyCloudSnapshotData(data.state_payload);
+                        // Agar BCMO login hai to attendance table ko zabardasti turant refresh karein
+                        if (currentSession && currentSession.role === 'moic' && typeof renderMoicAttendanceReport === 'function') {
+                            renderMoicAttendanceReport();
+                        }
+                    } finally {
+                        isApplyingSupabaseRemote = false;
+                    }
+                }
+            }
+        } catch (err) {
+            isApplyingSupabaseRemote = false;
+        }
+    }
+
+    // Har 3 second me BCMO & sabhi dashboards par live data pull karein
+    setInterval(syncBcmoLiveAttendance, 3000);
+})();
 </script>
 </body>
 </html>
