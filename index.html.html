@@ -4018,5 +4018,72 @@ window.addEventListener('DOMContentLoaded', startPortalAutoRefresh);
     });
 })();
 </script>
+    <script>
+(function() {
+    // 1. Purane slow timers ko band karein
+    if (typeof autoSyncTimer !== 'undefined' && autoSyncTimer) clearInterval(autoSyncTimer);
+    if (typeof fullReloadTimer !== 'undefined' && fullReloadTimer) clearInterval(fullReloadTimer);
+
+    // 2. Sirf tabhi sync rokein jab user sach me kuch type kar raha ho (dropdown/button par nahi)
+    function isReallyTyping() {
+        const el = document.activeElement;
+        if (!el) return false;
+        const tag = el.tagName;
+        if (tag === 'TEXTAREA') return true;
+        if (tag === 'INPUT' && !['button', 'submit', 'checkbox', 'radio', 'date', 'month'].includes(el.type)) {
+            return true;
+        }
+        return false;
+    }
+
+    // 3. Fast Background Sync (Har 4 second me bina logout aur bina page reload ke)
+    async function fastAutoSync() {
+        const isCameraOn = typeof attCameraStream !== 'undefined' && attCameraStream !== null;
+        if (isReallyTyping() || isCameraOn) return;
+
+        try {
+            if (typeof supabaseClient !== 'undefined' && supabaseClient) {
+                const { data, error } = await supabaseClient
+                    .from(SUPABASE_TABLE)
+                    .select('state_payload')
+                    .eq('id', SUPABASE_ROW_ID)
+                    .maybeSingle();
+
+                if (!error && data && data.state_payload && typeof window.applyCloudSnapshotData === 'function') {
+                    isApplyingSupabaseRemote = true;
+                    window.applyCloudSnapshotData(data.state_payload);
+                    isApplyingSupabaseRemote = false;
+                }
+            } else {
+                loadAllStorageData();
+                if (currentSession && currentSession.role) renderAllViews();
+            }
+        } catch (err) {
+            console.warn('Fast sync skipped:', err.message);
+        }
+    }
+
+    // 4. Data save hote hi turant screen update + cloud sync karein
+    const origSave = window.saveAllStorageData;
+    if (typeof origSave === 'function') {
+        window.saveAllStorageData = function() {
+            const res = origSave.apply(this, arguments);
+            if (currentSession && currentSession.role && typeof renderAllViews === 'function') {
+                renderAllViews();
+            }
+            return res;
+        };
+    }
+
+    // 5. Same device ke dusre tabs me turant update
+    window.addEventListener('storage', function() {
+        loadAllStorageData();
+        if (currentSession && currentSession.role) renderAllViews();
+    });
+
+    // 6. Har 4 second me live sync chalayein
+    setInterval(fastAutoSync, 4000);
+})();
+</script>
 </body>
 </html>
