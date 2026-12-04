@@ -4436,5 +4436,140 @@ window.addEventListener('DOMContentLoaded', startPortalAutoRefresh);
     window.addEventListener('load', enhanceBcmoPhotoCells);
 })();
 </script>
+    <script>
+(function() {
+    // 1. Check karein ki koi date Sunday hai ya nahi
+    function isSundayDate(dateIso) {
+        if (!dateIso) return false;
+        const parts = dateIso.split('-').map(Number);
+        const dt = new Date(parts[0], parts[1] - 1, parts[2]);
+        return dt.getDay() === 0; // 0 = Sunday
+    }
+
+    // 2. Employee Shift Dropdown me "Sunday / GH" ka option add karein
+    function addGhOptionToShiftSelect() {
+        const shiftSel = document.getElementById('empAttShiftSelect');
+        if (!shiftSel) return;
+        if (!shiftSel.querySelector('option[value="GH (Sunday / Gazetted Holiday)"]')) {
+            const opt = document.createElement('option');
+            opt.value = 'GH (Sunday / Gazetted Holiday)';
+            opt.textContent = 'GH - रविवार / राजकीय अवकाश (Sunday / GH)';
+            shiftSel.appendChild(opt);
+        }
+    }
+
+    // 3. Employee ke liye "Mark Sunday / GH" button add karein (Bina GPS/Photo ke sirf Sunday/GH ke liye)
+    function addMarkGhButton() {
+        const btnCheckOut = document.getElementById('btnEmpCheckOut');
+        if (!btnCheckOut || document.getElementById('btnEmpMarkGH')) return;
+
+        const ghBtn = document.createElement('button');
+        ghBtn.type = 'button';
+        ghBtn.id = 'btnEmpMarkGH';
+        ghBtn.className = 'bg-purple-600 hover:bg-purple-700 text-white font-bold px-4 py-2.5 rounded-xl text-xs shadow-sm transition flex items-center gap-1.5';
+        ghBtn.innerHTML = '<i class="fa-solid fa-calendar-xmark"></i> Sunday / GH दर्ज करें';
+        ghBtn.onclick = function() {
+            if (!currentSession || currentSession.role !== 'employee') return;
+            const emp = employeesList.find(e => e.empId === currentSession.empId);
+            if (!emp) return;
+
+            const todayIso = getTodayIsoDate();
+            const existing = attendanceRecords.find(r => r.empId === emp.empId && r.date === todayIso);
+            if (existing) {
+                showToast('आज की उपस्थिति / GH पहले ही दर्ज हो चुकी है!', 'warning');
+                return;
+            }
+
+            const note = document.getElementById('empAttNoteInput')?.value.trim() || (isSundayDate(todayIso) ? 'Sunday Holiday (GH)' : 'Gazetted Holiday (GH)');
+            attendanceRecords.unshift({
+                id: `ATT-GH-${Date.now()}`,
+                empId: emp.empId,
+                empName: emp.name,
+                designation: emp.designation,
+                department: emp.department,
+                postingPlace: emp.postingPlace || '',
+                date: todayIso,
+                shift: 'GH (Sunday / Gazetted Holiday)',
+                checkInTime: 'GH',
+                checkOutTime: 'GH',
+                durationHours: 0,
+                isGH: true,
+                photoDataUrl: null,
+                coords: null,
+                note
+            });
+
+            saveAllStorageData();
+            renderAllViews();
+            showToast('आज की प्रविष्टि GH (रविवार / राजकीय अवकाश) के रूप में दर्ज हो गई!', 'success');
+        };
+
+        btnCheckOut.parentNode.appendChild(ghBtn);
+    }
+
+    // 4. BCMO 31-Day Attendance Code logic me Sunday + GH support jodein
+    const origGetDayCode = window.getDayAttendanceCodeForEmployee;
+    window.getDayAttendanceCodeForEmployee = function(empId, dateIso) {
+        // Agar employee ne GH mark kiya hai
+        const att = attendanceRecords.find(r => r.empId === empId && r.date === dateIso);
+        if (att && (att.isGH || att.checkInTime === 'GH' || (att.shift && att.shift.startsWith('GH')))) {
+            return 'GH';
+        }
+
+        // Original logic (Approved Leave -> P -> HD -> Future '-' -> Absent 'A')
+        const code = typeof origGetDayCode === 'function' ? origGetDayCode(empId, dateIso) : 'A';
+
+        // Agar Sunday hai aur employee ne duty (P/HD) ya leave nahi li hai, to 'A' ki jagah auto 'GH' dikhaye
+        if (code === 'A' && isSundayDate(dateIso)) {
+            return 'GH';
+        }
+        return code;
+    };
+
+    // 5. BCMO 31-Day Matrix me GH ko Purple color highlight aur GH Total column dein
+    const origRenderMoicAtt = window.renderMoicAttendanceReport;
+    if (typeof origRenderMoicAtt === 'function') {
+        window.renderMoicAttendanceReport = function() {
+            const res = origRenderMoicAtt.apply(this, arguments);
+            const table = document.getElementById('moicMonthlyMatrixTable');
+            if (table) {
+                // Header me GH column add karein
+                const headRow = table.querySelector('thead tr');
+                if (headRow && !headRow.querySelector('.gh-col-header')) {
+                    const th = document.createElement('th');
+                    th.className = 'gh-col-header py-2 px-2 border border-slate-300 bg-purple-200 text-purple-950 font-bold';
+                    th.textContent = 'GH';
+                    headRow.appendChild(th);
+                }
+
+                // Har employee row me GH cells ko purple color karein aur total GH count dikhayein
+                table.querySelectorAll('tbody tr').forEach(tr => {
+                    const cells = tr.querySelectorAll('td');
+                    if (cells.length < 5) return;
+                    let ghCount = 0;
+                    cells.forEach(td => {
+                        if (td.textContent.trim() === 'GH') {
+                            td.className = 'py-1.5 px-1 border border-slate-200 bg-purple-100 text-purple-900 font-bold';
+                            ghCount++;
+                        }
+                    });
+                    if (!tr.querySelector('.gh-col-total')) {
+                        const tdTotal = document.createElement('td');
+                        tdTotal.className = 'gh-col-total py-1.5 px-2 border border-slate-200 bg-purple-50 font-bold text-purple-800';
+                        tdTotal.textContent = ghCount;
+                        tr.appendChild(tdTotal);
+                    }
+                });
+            }
+            return res;
+        };
+    }
+
+    window.addEventListener('load', function() {
+        addGhOptionToShiftSelect();
+        addMarkGhButton();
+    });
+})();
+</script>
 </body>
 </html>
