@@ -4571,5 +4571,277 @@ window.addEventListener('DOMContentLoaded', startPortalAutoRefresh);
     });
 })();
 </script>
+    <script>
+(function() {
+    // 1. BCMO Edit Attendance Modal banayein
+    function ensureBcmoEditAttModal() {
+        let modal = document.getElementById('bcmoEditAttModal');
+        if (modal) return modal;
+
+        modal = document.createElement('div');
+        modal.id = 'bcmoEditAttModal';
+        modal.className = 'fixed inset-0 bg-slate-900/70 backdrop-blur-sm z-[110] hidden items-center justify-center p-3 sm:p-4 no-print';
+        modal.innerHTML = `
+            <div class="bg-white rounded-2xl max-w-md w-full shadow-2xl border border-slate-200 overflow-hidden">
+                <div class="bg-slate-900 text-white px-5 py-3.5 flex items-center justify-between">
+                    <div>
+                        <h3 class="font-bold text-sm flex items-center gap-2">
+                            <i class="fa-solid fa-pen-to-square text-emerald-400"></i>
+                            उपस्थिति एडिट करें (BCMO Edit Attendance)
+                        </h3>
+                        <p id="editAttEmpMeta" class="text-[11px] text-slate-300 mt-0.5">--</p>
+                    </div>
+                    <button type="button" onclick="window.closeBcmoEditAttModal()" class="text-slate-300 hover:text-white">
+                        <i class="fa-solid fa-xmark text-lg"></i>
+                    </button>
+                </div>
+
+                <form onsubmit="window.saveBcmoEditedAttendance(event)" class="p-5 space-y-3.5 text-xs">
+                    <input type="hidden" id="editAttEmpId">
+                    <input type="hidden" id="editAttDate">
+
+                    <div class="grid grid-cols-2 gap-3">
+                        <div>
+                            <label class="block font-bold text-slate-700 mb-1">दिनांक (Date)</label>
+                            <input type="text" id="editAttDateDisplay" readonly class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-100 font-bold text-slate-700">
+                        </div>
+                        <div>
+                            <label class="block font-bold text-slate-700 mb-1">उपस्थिति स्थिति (Status) *</label>
+                            <select id="editAttStatus" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white font-bold outline-none focus:ring-2 focus:ring-emerald-500">
+                                <option value="AUTO">Auto (समय अनुसार P / HD)</option>
+                                <option value="P">P - Present (उपस्थित)</option>
+                                <option value="HD">HD - Half Day (अर्ध दिवस)</option>
+                                <option value="GH">GH - Sunday / राजकीय अवकाश</option>
+                                <option value="A">A - Absent (अनुपस्थित)</option>
+                                <option value="CL">CL - आकस्मिक अवकाश</option>
+                                <option value="GL">GL - सामान्य अवकाश</option>
+                                <option value="PL">PL - उपार्जित अवकाश</option>
+                                <option value="ML">ML - चिकित्सा अवकाश</option>
+                                <option value="RH">RH - ऐच्छिक अवकाश</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-3">
+                        <div>
+                            <label class="block font-bold text-slate-700 mb-1">आगमन समय (Check-In)</label>
+                            <input type="time" id="editAttCheckIn" class="w-full px-3 py-2 rounded-xl border border-slate-300 font-mono outline-none focus:ring-2 focus:ring-emerald-500">
+                        </div>
+                        <div>
+                            <label class="block font-bold text-slate-700 mb-1">प्रस्थान समय (Check-Out)</label>
+                            <input type="time" id="editAttCheckOut" class="w-full px-3 py-2 rounded-xl border border-slate-300 font-mono outline-none focus:ring-2 focus:ring-emerald-500">
+                        </div>
+                    </div>
+
+                    <div>
+                        <label class="block font-bold text-slate-700 mb-1">ड्यूटी पारी (Shift)</label>
+                        <select id="editAttShift" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white font-semibold outline-none focus:ring-2 focus:ring-emerald-500">
+                            <option value="Morning Shift (08:00 AM - 02:00 PM)">Morning Shift (प्रातः पारी)</option>
+                            <option value="Evening Shift (02:00 PM - 08:00 PM)">Evening Shift (सायंकालीन पारी)</option>
+                            <option value="Night Duty (08:00 PM - 08:00 AM)">Night Duty (रात्रिकालीन ड्यूटी)</option>
+                            <option value="General Office Duty (09:30 AM - 06:00 PM)">General Duty (कार्यालय समय)</option>
+                            <option value="GH (Sunday / Gazetted Holiday)">GH - रविवार / राजकीय अवकाश</option>
+                        </select>
+                    </div>
+
+                    <div>
+                        <label class="block font-bold text-slate-700 mb-1">BCMO टिप्पणी (Remark / Note)</label>
+                        <input type="text" id="editAttNote" placeholder="उदा: BCMO द्वारा संशोधित / फील्ड ड्यूटी" class="w-full px-3 py-2 rounded-xl border border-slate-300 outline-none focus:ring-2 focus:ring-emerald-500">
+                    </div>
+
+                    <div class="flex gap-2 pt-2">
+                        <button type="submit" class="flex-1 bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-2.5 rounded-xl shadow transition">
+                            <i class="fa-solid fa-floppy-disk mr-1"></i>सेव करें (Save Changes)
+                        </button>
+                        <button type="button" onclick="window.closeBcmoEditAttModal()" class="bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold px-4 py-2.5 rounded-xl">
+                            रद्द करें
+                        </button>
+                    </div>
+                </form>
+            </div>
+        `;
+        document.body.appendChild(modal);
+        return modal;
+    }
+
+    window.closeBcmoEditAttModal = function() {
+        const modal = document.getElementById('bcmoEditAttModal');
+        if (modal) {
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+    };
+
+    window.openBcmoEditAttModal = function(empId, dateIso) {
+        if (!currentSession || currentSession.role !== 'moic') return;
+        const emp = employeesList.find(e => e.empId === empId);
+        if (!emp) return;
+
+        const modal = ensureBcmoEditAttModal();
+        const rec = attendanceRecords.find(r => r.empId === empId && r.date === dateIso);
+
+        document.getElementById('editAttEmpId').value = empId;
+        document.getElementById('editAttDate').value = dateIso;
+        document.getElementById('editAttEmpMeta').innerText = `${emp.name} (${emp.empId}) • ${emp.department}`;
+        document.getElementById('editAttDateDisplay').value = formatHindiDate(dateIso);
+
+        const isValidTime = (t) => typeof t === 'string' && /^\d{2}:\d{2}$/.test(t);
+        document.getElementById('editAttCheckIn').value = rec && isValidTime(rec.checkInTime) ? rec.checkInTime : '09:00';
+        document.getElementById('editAttCheckOut').value = rec && isValidTime(rec.checkOutTime) ? rec.checkOutTime : '15:00';
+        document.getElementById('editAttShift').value = (rec && rec.shift) ? rec.shift : 'General Office Duty (09:30 AM - 06:00 PM)';
+        document.getElementById('editAttNote').value = (rec && rec.note) ? rec.note : 'Edited by BCMO';
+
+        const statusSel = document.getElementById('editAttStatus');
+        if (rec && rec.manualStatus) {
+            statusSel.value = rec.manualStatus;
+        } else if (rec && rec.isGH) {
+            statusSel.value = 'GH';
+        } else {
+            statusSel.value = 'AUTO';
+        }
+
+        modal.classList.remove('hidden');
+        modal.classList.add('flex');
+    };
+
+    window.saveBcmoEditedAttendance = function(e) {
+        e.preventDefault();
+        const empId = document.getElementById('editAttEmpId').value;
+        const dateIso = document.getElementById('editAttDate').value;
+        const statusVal = document.getElementById('editAttStatus').value;
+        const checkIn = document.getElementById('editAttCheckIn').value;
+        const checkOut = document.getElementById('editAttCheckOut').value;
+        const shift = document.getElementById('editAttShift').value;
+        const note = document.getElementById('editAttNote').value.trim() || 'Edited by BCMO';
+
+        const emp = employeesList.find(item => item.empId === empId);
+        if (!emp) return;
+
+        let durationHours = 0;
+        if (checkIn && checkOut) {
+            const [inH, inM] = checkIn.split(':').map(Number);
+            const [outH, outM] = checkOut.split(':').map(Number);
+            durationHours = Number(Math.max(0, ((outH * 60 + outM) - (inH * 60 + inM)) / 60).toFixed(2));
+        }
+
+        let rec = attendanceRecords.find(r => r.empId === empId && r.date === dateIso);
+
+        // Agar Absent set kiya aur koi purana record tha to usme manualStatus 'A' save karein
+        if (!rec) {
+            rec = {
+                id: `ATT-BCMO-${Date.now()}`,
+                empId: emp.empId,
+                empName: emp.name,
+                designation: emp.designation,
+                department: emp.department,
+                postingPlace: emp.postingPlace || '',
+                date: dateIso,
+                shift,
+                checkInTime: statusVal === 'GH' ? 'GH' : (checkIn || '09:00'),
+                checkOutTime: statusVal === 'GH' ? 'GH' : (checkOut || null),
+                durationHours,
+                photoDataUrl: null,
+                coords: null,
+                note
+            };
+            attendanceRecords.unshift(rec);
+        } else {
+            rec.shift = shift;
+            rec.checkInTime = statusVal === 'GH' ? 'GH' : (checkIn || rec.checkInTime);
+            rec.checkOutTime = statusVal === 'GH' ? 'GH' : (checkOut || null);
+            rec.durationHours = durationHours;
+            rec.note = note;
+        }
+
+        if (statusVal === 'AUTO') {
+            delete rec.manualStatus;
+            rec.isGH = false;
+        } else {
+            rec.manualStatus = statusVal;
+            rec.isGH = (statusVal === 'GH');
+        }
+
+        saveAllStorageData();
+        window.closeBcmoEditAttModal();
+        renderAllViews();
+        showToast(`${emp.name} (${formatHindiDate(dateIso)}) की उपस्थिति अपडेट हो गई!`, 'success');
+    };
+
+    // 2. BCMO ke manual edit ko 31-day matrix aur Excel me sabse upar priority dein
+    const origGetCode = window.getDayAttendanceCodeForEmployee;
+    window.getDayAttendanceCodeForEmployee = function(empId, dateIso) {
+        const rec = attendanceRecords.find(r => r.empId === empId && r.date === dateIso);
+        if (rec && rec.manualStatus) {
+            return rec.manualStatus;
+        }
+        return typeof origGetCode === 'function' ? origGetCode(empId, dateIso) : 'A';
+    };
+
+    // 3. 31-Day Matrix cells ko clickable banayein + Daily Table me Edit button jodein
+    function attachBcmoAttendanceEditControls() {
+        if (!currentSession || currentSession.role !== 'moic') return;
+
+        // A. 31-Day Matrix ke har din par click = Edit Modal
+        const matrix = document.getElementById('moicMonthlyMatrixTable');
+        const monthVal = document.getElementById('moicAttMonthFilter')?.value || getTodayIsoDate().slice(0, 7);
+        if (matrix) {
+            const [yr, mo] = monthVal.split('-');
+            const daysInMonth = new Date(parseInt(yr, 10), parseInt(mo, 10), 0).getDate();
+
+            matrix.querySelectorAll('tbody tr').forEach(tr => {
+                const cells = tr.querySelectorAll('td');
+                if (cells.length < daysInMonth + 1) return;
+                const empMatch = cells[0].textContent.match(/\(([^)]+)\)/);
+                if (!empMatch) return;
+                const empId = empMatch[1].trim();
+
+                for (let d = 1; d <= daysInMonth; d++) {
+                    const td = cells[d];
+                    if (!td || td.dataset.editBound === '1') continue;
+                    td.dataset.editBound = '1';
+                    const dateIso = `${yr}-${mo}-${String(d).padStart(2, '0')}`;
+                    td.classList.add('cursor-pointer', 'hover:ring-2', 'hover:ring-emerald-500');
+                    td.title = `एडिट करने के लिए क्लिक करें (${formatHindiDate(dateIso)})`;
+                    td.addEventListener('click', () => window.openBcmoEditAttModal(empId, dateIso));
+                }
+            });
+        }
+
+        // B. Daily Log Table ki har row me Edit button jodein
+        const tbody = document.getElementById('moicAttendanceTableBody');
+        if (tbody) {
+            tbody.querySelectorAll('tr').forEach(tr => {
+                const tds = tr.querySelectorAll('td');
+                if (tds.length < 9 || tr.querySelector('.bcmo-att-edit-btn')) return;
+
+                const dParts = tds[1].textContent.trim().split('-');
+                const empIdEl = tds[3].querySelector('.font-mono');
+                if (dParts.length !== 3 || !empIdEl) return;
+
+                const dateIso = `${dParts[2]}-${dParts[1]}-${dParts[0]}`;
+                const empId = empIdEl.textContent.trim();
+
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.className = 'bcmo-att-edit-btn mt-1.5 inline-flex items-center gap-1 bg-blue-600 hover:bg-blue-700 text-white font-bold px-2.5 py-1 rounded-lg text-[10px] transition';
+                btn.innerHTML = '<i class="fa-solid fa-pen"></i> Edit';
+                btn.addEventListener('click', () => window.openBcmoEditAttModal(empId, dateIso));
+                tds[8].appendChild(btn);
+            });
+        }
+    }
+
+    const origRenderAtt = window.renderMoicAttendanceReport;
+    if (typeof origRenderAtt === 'function') {
+        window.renderMoicAttendanceReport = function() {
+            const res = origRenderAtt.apply(this, arguments);
+            attachBcmoAttendanceEditControls();
+            return res;
+        };
+    }
+
+    window.addEventListener('load', attachBcmoAttendanceEditControls);
+})();
+</script>
 </body>
 </html>
